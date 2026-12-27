@@ -55,6 +55,16 @@ class DsnTest extends TestCase
         $this->assertEquals(new Path('/PathWithoutSlash'), $dns->getPath(), 'Path does not match');
     }
 
+    public function testPathWithSpecialCharactersSurvivesARoundTrip(): void
+    {
+        $path = new Path('/my project/c#/50%25/тест');
+
+        $dsn = Dsn::createFromString('file:///test')->withPath($path);
+
+        $this->assertSame('file:///my%20project/c%23/50%2525/%D1%82%D0%B5%D1%81%D1%82', (string) $dsn);
+        $this->assertEquals($path, $dsn->getPath());
+    }
+
     public static function provideDsnsToTestAgainst(): array
     {
         return [
@@ -93,6 +103,30 @@ class DsnTest extends TestCase
                 'file:///c:/phpdocumentor/tests/unit/phpDocumentor/Parser',
                 'file',
                 'c:/phpdocumentor/tests/unit/phpDocumentor/Parser',
+            ],
+            'test local file on windows with special characters' => [
+                'C:\\my project\\50%25\\src',
+                'file:///C:/my%20project/50%2525/src',
+                'file',
+                'C:/my project/50%25/src',
+            ],
+            'test local file on unix with special characters' => [
+                '/my project/50%25/src',
+                '/my%20project/50%2525/src',
+                null,
+                '/my project/50%25/src',
+            ],
+            'test file in a phar in a folder with special characters' => [
+                'phar:///my project/phpDocumentor.phar/data/templates',
+                'phar:///my%20project/phpDocumentor.phar/data/templates',
+                'phar',
+                '/my project/phpDocumentor.phar/data/templates',
+            ],
+            'test file in a phar in a folder with special characters on windows' => [
+                'phar://c:/my project/phpDocumentor.phar/data/templates',
+                'phar://c:/my%20project/phpDocumentor.phar/data/templates',
+                'phar',
+                'c:/my project/phpDocumentor.phar/data/templates',
             ],
             'test relative local file on unix without scheme' => [
                 'project/src',
@@ -207,6 +241,24 @@ class DsnTest extends TestCase
                 'c:/project/config',
                 './src',
                 'file:///c:/project/config/src',
+                'file',
+            ],
+            'Relative src with special characters' => [
+                '/my project/config',
+                '../my src/50%25',
+                '/my%20project/my%20src/50%2525',
+                null,
+            ],
+            'Relative src from a full dsn with special characters' => [
+                'file:///my project/config',
+                '../my src/50%25',
+                'file:///my%20project/my%20src/50%2525',
+                'file',
+            ],
+            'Relative windows uri with special characters' => [
+                'c:/my project/config',
+                '../my src/50%25',
+                'file:///c:/my%20project/my%20src/50%2525',
                 'file',
             ],
 //                'Relative path in git dsn with parameters' => [

@@ -19,7 +19,19 @@ use org\bovigo\vfs\vfsStream;
 use phpDocumentor\Configuration\Exception\InvalidConfigPathException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+
+use function file_get_contents;
+use function file_put_contents;
+use function mkdir;
+use function realpath;
+use function rmdir;
+use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
+use const DIRECTORY_SEPARATOR;
 
 #[CoversClass(ConfigurationFactory::class)]
 final class ConfigurationFactoryTest extends TestCase
@@ -94,6 +106,30 @@ final class ConfigurationFactoryTest extends TestCase
         $response = $factory->fromDefaultLocations();
 
         $this->assertInstanceOf(Configuration::class, $response);
+        $this->assertSame($configuration, $response->getArrayCopy());
+    }
+
+    public function testCreatingAConfigurationInADirectoryWithSpecialCharacters(): void
+    {
+        $directory = realpath(sys_get_temp_dir()) . DIRECTORY_SEPARATOR . uniqid('phpdoc') . ' my c# project';
+        $file = $directory . DIRECTORY_SEPARATOR . 'phpdoc.xml';
+        mkdir($directory);
+        file_put_contents($file, 'xml');
+
+        $configuration = ['exampleConfig'];
+        $symfonyConfigFactory = $this->prophesize(SymfonyConfigFactory::class);
+        $symfonyConfigFactory
+            ->createFromFile(Argument::that(static fn (string $path): bool => file_get_contents($path) === 'xml'))
+            ->willReturn($configuration);
+        $symfonyConfigFactory->createDefault()->willReturn([]);
+
+        try {
+            $response = (new ConfigurationFactory([$file], $symfonyConfigFactory->reveal()))->fromDefaultLocations();
+        } finally {
+            unlink($file);
+            rmdir($directory);
+        }
+
         $this->assertSame($configuration, $response->getArrayCopy());
     }
 

@@ -16,6 +16,7 @@ namespace phpDocumentor\FileSystem;
 use Generator;
 use League\Uri\BaseUri;
 use League\Uri\Contracts\UriInterface;
+use League\Uri\Uri as LeagueUri;
 use phpDocumentor\UriFactory;
 use Stringable;
 
@@ -26,6 +27,7 @@ use function implode;
 use function ltrim;
 use function parse_str;
 use function preg_match;
+use function rawurldecode;
 use function rtrim;
 use function str_starts_with;
 
@@ -88,7 +90,7 @@ final class Dsn implements Stringable
     public function __toString(): string
     {
         if ($this->getScheme() === 'phar' && $this->isWindowsLocalPath()) {
-            return 'phar://' . $this->getPath();
+            return 'phar://' . ltrim($this->uri->getPath(), '/');
         }
 
         return $this->dsn;
@@ -145,14 +147,19 @@ final class Dsn implements Stringable
 
     /**
      * Returns the path part of the DSN
+     *
+     * The DSN itself is a URI and thus URL encoded; the returned path is not, so that it can be used by file system
+     * functions.
      */
     public function getPath(): Path
     {
+        $path = rawurldecode($this->uri->getPath());
+
         if ($this->isWindowsLocalPath()) {
-            return new Path(ltrim($this->uri->getPath(), '/'));
+            return new Path(ltrim($path, '/'));
         }
 
-        return new Path($this->uri->getPath() ?: '/');
+        return new Path($path ?: '/');
     }
 
     public function isWindowsLocalPath(): bool
@@ -194,7 +201,13 @@ final class Dsn implements Stringable
         }
 
         $baseUri = rtrim(((string) $baseDsn->uri), '/');
-        $newUri  = UriFactory::createUri($baseUri . '/' . $this->uri->getPath());
+        if (preg_match('~^[a-zA-Z]:~', $baseUri) === 1) {
+            // a Windows path that wasn't created by the UriFactory, where the drive letter is mistaken for the scheme
+            $baseUri = 'file:///' . $baseUri;
+        }
+
+        // both parts are already encoded, UriFactory::createUri() would encode them once more
+        $newUri = LeagueUri::new($baseUri . '/' . $this->uri->getPath());
 
         return self::createFromUri(
             BaseUri::from($baseUri)->resolve($newUri)->getUri(),
@@ -209,7 +222,7 @@ final class Dsn implements Stringable
             $pathString = '/' . $pathString;
         }
 
-        return self::createFromUri($this->uri->withPath($pathString), $this->parameters);
+        return self::createFromUri($this->uri->withPath(UriFactory::encodePath($pathString)), $this->parameters);
     }
 
     /**

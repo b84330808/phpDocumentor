@@ -19,6 +19,7 @@ use League\Flysystem\AdapterInterface;
 use League\Flysystem\Filesystem as FlySystemFilesystem;
 
 use function in_array;
+use function rawurldecode;
 use function sprintf;
 
 use const LOCK_EX;
@@ -67,6 +68,7 @@ class FlySystemFactory implements FileSystemFactory
             return (string) $dsn->getPath();
         }
 
-        return (string) $dsn;
+        // A DSN is URL encoded, but the functions in PHP that deal with files do not decode it
+        return rawurldecode((string) $dsn);
     }
 }

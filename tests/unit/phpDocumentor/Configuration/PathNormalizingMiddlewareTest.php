@@ -131,6 +131,11 @@ final class PathNormalizingMiddlewareTest extends TestCase
                 dirname($configLocation) . '/data/templates',
                 $configLocation,
             ],
+            'The config folder may contain special characters' => [
+                'data/my templates',
+                '/data/my docs/data/my templates',
+                '/data/my%20docs/config.xml',
+            ],
             'Absolute paths are kept' => [
                 '/home/user/myproject/data/templates',
                 '/home/user/myproject/data/templates',
@@ -156,6 +161,11 @@ final class PathNormalizingMiddlewareTest extends TestCase
                 '.phpdoc/cache',
                 '/data/phpdocumentor/.phpdoc/cache',
                 '/data/phpdocumentor/config.xml',
+            ],
+            'The config folder may contain special characters' => [
+                '.phpdoc/my cache',
+                '/data/my docs/.phpdoc/my cache',
+                '/data/my%20docs/config.xml',
             ],
             'Relative paths on Windows are changed to an absolute path with the config folder as prefix' => [
                 '.phpdoc\cache',

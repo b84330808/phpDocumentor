@@ -63,6 +63,51 @@ final class UriFactoryTest extends TestCase
                 'phar',
                 '/c:/my/path',
             ],
+            'windows path with special characters' => [
+                'c:/my path/c#/50%25/тест',
+                'file',
+                '/c:/my%20path/c%23/50%2525/%D1%82%D0%B5%D1%81%D1%82',
+            ],
+            'windows path with scheme and a space' => [
+                'file:///c:/my path',
+                'file',
+                '/c:/my%20path',
+            ],
+            'windows path with scheme that is already encoded' => [
+                'file:///c:/my%20path',
+                'file',
+                '/c:/my%20path',
+            ],
+            'absolute path with special characters' => [
+                '/my path/c#/50%25/тест',
+                null,
+                '/my%20path/c%23/50%2525/%D1%82%D0%B5%D1%81%D1%82',
+            ],
+            'relative path with special characters' => [
+                '../my path/c#',
+                null,
+                '../my%20path/c%23',
+            ],
+            'absolute path with scheme and a space' => [
+                'file:///my path',
+                'file',
+                '/my%20path',
+            ],
+            'absolute path with scheme that is already encoded' => [
+                'file:///my%20path',
+                'file',
+                '/my%20path',
+            ],
+            'phar path with special characters' => [
+                'phar:///my path/50%25/phpDocumentor.phar',
+                'phar',
+                '/my%20path/50%2525/phpDocumentor.phar',
+            ],
+            'phar windows path with special characters' => [
+                'phar://c:/my path/50%25/phpDocumentor.phar',
+                'phar',
+                '/c:/my%20path/50%2525/phpDocumentor.phar',
+            ],
         ];
     }
 

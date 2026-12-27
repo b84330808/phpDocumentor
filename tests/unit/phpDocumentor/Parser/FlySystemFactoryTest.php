@@ -17,10 +17,17 @@ use phpDocumentor\FileSystem\Dsn;
 use phpDocumentor\FileSystem\FileSystem;
 use phpDocumentor\FileSystem\FlySystemFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
+use function realpath;
+use function rmdir;
 use function sys_get_temp_dir;
+use function uniqid;
+use function unlink;
+
+use const DIRECTORY_SEPARATOR;
 
 #[CoversClass(FlySystemFactory::class)]
 final class FlySystemFactoryTest extends TestCase
@@ -42,6 +49,31 @@ final class FlySystemFactoryTest extends TestCase
         $result = $this->fixture->create($this->dsn);
 
         $this->assertInstanceOf(FileSystem::class, $result);
+    }
+
+    #[DataProvider('directoryNameProvider')]
+    public function testFilesAreWrittenToADirectoryWithSpecialCharacters(string $directoryName): void
+    {
+        $directory = realpath(sys_get_temp_dir()) . DIRECTORY_SEPARATOR . uniqid('phpdoc') . $directoryName;
+
+        try {
+            $this->fixture->create(Dsn::createFromString($directory))->put('index.html', 'content');
+
+            $this->assertFileExists($directory . DIRECTORY_SEPARATOR . 'index.html');
+        } finally {
+            @unlink($directory . DIRECTORY_SEPARATOR . 'index.html');
+            @rmdir($directory);
+        }
+    }
+
+    public static function directoryNameProvider(): array
+    {
+        return [
+            'space' => [' my project'],
+            'percent sign' => ['100%25'],
+            'hash' => ['c#'],
+            'unicode' => ['тест'],
+        ];
     }
 
     public function testUnsupportedScheme(): void

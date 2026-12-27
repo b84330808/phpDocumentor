@@ -21,6 +21,7 @@ use phpDocumentor\UriFactory;
 use function array_map;
 use function file_exists;
 use function ltrim;
+use function rawurldecode;
 use function sprintf;
 
 /**
@@ -90,7 +91,8 @@ use function sprintf;
      */
     public function fromUri(UriInterface $uri): Configuration
     {
-        $filename = (string) $uri;
+        // A URI is URL encoded, but the functions in PHP that deal with files do not decode it
+        $filename = rawurldecode((string) $uri);
 
         if (! file_exists($filename)) {
             throw new InvalidConfigPathException(sprintf('File %s could not be found', $filename));
